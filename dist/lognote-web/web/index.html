@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="system">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <!-- 严格 CSP（web 版）：无外部 CDN；wasm 需 wasm-unsafe-eval；WebSocket 仅连本地 sidecar。
+       桌面版 CSP 在 tauri.conf.json 中设置。 -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self' ws://localhost:18733 ws://127.0.0.1:18733; img-src 'self' data:; style-src 'self' 'unsafe-inline'; font-src 'self' data:" />
+  <title>LogNote · 高级日志分析台</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <canvas id="bg"></canvas>
+
+  <!-- ===== Compact Top Bar ===== -->
+  <header class="topbar glass">
+    <div class="brand">
+      <span class="logo">◈</span>
+      <span class="title">LogNote</span>
+    </div>
+    <div class="live-controls">
+      <span class="status" id="liveStatus" data-state="off">
+        <i class="dot"></i><span id="liveStatusText">未连接</span>
+      </span>
+      <select id="liveSource" class="mini">
+        <option value="adb">adb logcat</option>
+        <option value="file">示例文件</option>
+        <option value="sim">模拟流</option>
+      </select>
+      <select id="devicePicker" class="mini" title="选择 Android 设备">
+        <option value="">自动选择</option>
+      </select>
+      <button class="magnetic btn btn-ghost btn-sm" id="refreshDevicesBtn" title="刷新设备列表">📱</button>
+      <div class="process-search" id="processSearch">
+        <input type="text" id="processSearchInput" class="mini" placeholder="🔍 搜索进程…" title="选择进程只抓取该进程日志" autocomplete="off" />
+        <div class="process-search-drop" id="processSearchDrop" hidden></div>
+      </div>
+      <button class="magnetic btn btn-ghost btn-sm" id="refreshProcessesBtn" title="切换全部/仅应用进程">🔄</button>
+      <button class="magnetic btn btn-accent btn-sm" id="connectBtn">实时连接</button>
+      <button class="magnetic btn btn-ghost btn-sm" id="pauseBtn" hidden>⏸ 暂停</button>
+      <button class="magnetic btn btn-ghost btn-sm" id="clearBtn" hidden>清空</button>
+      <label class="auto"><input type="checkbox" id="autoScroll" checked />自动滚动</label>
+      <label class="auto">最大行数 <input type="number" id="maxRowsInput" class="max-rows-input" value="5000" min="100" max="50000" step="500" /></label>
+      <button class="magnetic btn btn-ghost btn-sm" id="autoSaveBtn" title="自动保存日志到本地文件夹">📥 自动保存</button>
+      <span class="live-count" id="liveCount">已接收 0 行</span>
+      <button class="magnetic btn btn-icon btn-sm" id="particlesBtn" title="切换粒子背景">✨</button>
+      <button class="magnetic btn btn-icon btn-sm" id="themeBtn" title="切换主题">🌗</button>
+    </div>
+  </header>
+
+  <!-- ===== Toolbar ===== -->
+  <section class="toolbar glass">
+    <div class="search-wrap">
+      <span class="search-icon">⌕</span>
+      <input type="text" id="search" class="search" placeholder="搜索关键字（空格分隔=AND）…" />
+    </div>
+    <div class="search-modes">
+      <button class="chip-mini active" id="modePlain" title="空格分隔多个关键字，全部匹配才显示">多关键字</button>
+      <button class="chip-mini" id="modeRegex" title="使用正则表达式匹配">正则</button>
+      <button class="chip-mini" id="caseToggle" title="大小写敏感">Aa</button>
+    </div>
+    <input type="text" id="tagFilter" class="mini" placeholder="标签 TAG" />
+    <input type="text" id="pidFilter" class="mini mini-sm" placeholder="PID" />
+    <div class="levels" id="levels">
+      <button class="chip active" data-level="ALL">全部</button>
+      <button class="chip" data-level="V">V</button>
+      <button class="chip" data-level="D">D</button>
+      <button class="chip" data-level="I">I</button>
+      <button class="chip" data-level="W">W</button>
+      <button class="chip" data-level="E">E</button>
+      <button class="chip" data-level="F">F</button>
+    </div>
+    <div class="toolbar-actions">
+      <button class="magnetic btn btn-ghost btn-sm" id="saveFilterBtn" title="保存当前过滤条件（含颜色）">🔖 保存过滤</button>
+      <div class="history-wrap" id="historyWrap">
+        <button class="magnetic btn btn-ghost btn-sm" id="historyBtn" title="过滤历史">📋 历史 ▾</button>
+        <div class="history-drop" id="historyDrop" hidden></div>
+      </div>
+      <span class="tb-sep"></span>
+      <button class="magnetic btn btn-ghost btn-sm" id="openBtn">📂 打开文件</button>
+      <button class="magnetic btn btn-ghost btn-sm" id="saveAllBtn" title="导出全部日志">💾 全部另存为</button>
+      <button class="magnetic btn btn-ghost btn-sm" id="saveFilteredBtn" title="导出当前过滤结果">💾 过滤另存为</button>
+    </div>
+    <input type="file" id="fileInput" accept=".log,.txt,.logcat" hidden />
+  </section>
+
+  <!-- ===== Dual Pane ===== -->
+  <main class="dual-pane" id="dualPane">
+    <!-- Left: All Logs -->
+    <section class="pane glass" id="allPane">
+      <div class="pane-head">
+        <h2 class="pane-title">📋 全部日志</h2>
+        <div class="pane-head-right">
+          <button class="scroll-btn" id="allScrollTop" title="滚动到最上面">▲</button>
+          <button class="scroll-btn" id="allScrollBottom" title="滚动到最下面">▼</button>
+          <span class="pane-stats" id="allStats">—</span>
+        </div>
+      </div>
+      <div class="log-head">
+        <span class="c-time">时间</span>
+        <span class="c-level">级别</span>
+        <span class="c-tag">标签</span>
+        <span class="c-msg">内容</span>
+      </div>
+      <div class="log-list" id="allLogList">
+        <div class="pane-empty" id="allEmpty">暂无日志 · 拖拽文件、打开或实时连接</div>
+      </div>
+    </section>
+
+    <!-- Splitter -->
+    <div class="splitter" id="splitter"></div>
+
+    <!-- Right: Filtered Logs -->
+    <section class="pane glass" id="filteredPane" style="--filter-color: var(--accent2);">
+      <div class="pane-head">
+        <h2 class="pane-title">🔍 过滤日志</h2>
+        <div class="pane-head-right">
+          <button class="scroll-btn" id="filteredScrollTop" title="滚动到最上面">▲</button>
+          <button class="scroll-btn" id="filteredScrollBottom" title="滚动到最下面">▼</button>
+          <span class="pane-stats" id="filteredStats">—</span>
+        </div>
+      </div>
+      <div class="log-head">
+        <span class="c-time">时间</span>
+        <span class="c-level">级别</span>
+        <span class="c-tag">标签</span>
+        <span class="c-msg">内容</span>
+      </div>
+      <div class="log-list" id="filteredLogList">
+        <div class="pane-empty" id="filteredEmpty">暂无过滤结果</div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ===== Filter Save Modal ===== -->
+  <div class="modal-overlay" id="saveModal" hidden>
+    <div class="modal glass">
+      <h3>保存过滤条件</h3>
+      <input type="text" id="saveFilterName" class="modal-input" placeholder="输入过滤条件名称…" maxlength="40" />
+      <div class="color-picker-row">
+        <label class="color-label">高亮颜色</label>
+        <div class="color-swatches" id="colorSwatches">
+          <button class="color-swatch active" data-color="#a78bff" style="--c:#a78bff"></button>
+          <button class="color-swatch" data-color="#ff5d5d" style="--c:#ff5d5d"></button>
+          <button class="color-swatch" data-color="#f5b942" style="--c:#f5b942"></button>
+          <button class="color-swatch" data-color="#39c06b" style="--c:#39c06b"></button>
+          <button class="color-swatch" data-color="#5b9bff" style="--c:#5b9bff"></button>
+          <button class="color-swatch" data-color="#ff6b9d" style="--c:#ff6b9d"></button>
+          <button class="color-swatch" data-color="#00d4ff" style="--c:#00d4ff"></button>
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button class="magnetic btn btn-ghost btn-sm" id="saveModalCancel">取消</button>
+        <button class="magnetic btn btn-accent btn-sm" id="saveModalConfirm">保存</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== Footer ===== -->
+  <footer class="foot">
+    <span id="wasmStatus">⚙ WASM 加载中…</span>
+    <span class="foot-sep">·</span>
+    <span id="autoSaveStatus"></span>
+    <span class="foot-sep">·</span>
+    <span>LogNote · Rust WASM core · localhost:18733</span>
+  </footer>
+
+  <script type="module" src="src/main.js"></script>
+</body>
+</html>

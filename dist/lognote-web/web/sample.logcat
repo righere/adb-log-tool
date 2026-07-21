@@ -1,0 +1,9 @@
+11-20 23:29:26.908  1376  3136 V TestTag  : verbose boot message
+11-20 23:29:27.100  1376  3136 D DisplayAdapter: display adapter initialized
+11-20 23:29:27.250  1376  3136 I TestTag  : displayadapter on
+11-20 23:29:28.001  1400  1420 W WifiService: weak signal detected
+11-20 23:29:29.500  1400  1420 E CrashReporter: null pointer in render loop
+11-20 23:29:30.000  1400  1420 F FatalThing: unrecoverable error, shutting down
+11-20 23:29:31.200  1500  1520 I Network: connected to upstream
+11-20 23:29:32.000  1500  1520 D Network: displayadapter heartbeat sent
+this is a non-logcat line that should still parse as NONE level
