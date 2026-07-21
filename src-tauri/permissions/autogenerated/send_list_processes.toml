@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-send-list-processes"
+description = "Enables the send_list_processes command without any pre-configured scope."
+commands.allow = ["send_list_processes"]
+
+[[permission]]
+identifier = "deny-send-list-processes"
+description = "Denies the send_list_processes command without any pre-configured scope."
+commands.deny = ["send_list_processes"]

@@ -1,0 +1,15 @@
+[package]
+name = "lognote-server"
+version = "0.1.0"
+edition = "2021"
+license = "Apache-2.0"
+description = "LogNote Web sidecar: static file host + WebSocket log stream (replaces the Node bridge)"
+
+[[bin]]
+name = "lognote-server"
+path = "src/main.rs"
+
+[dependencies]
+lognote-core = { path = "../lognote-core" }
+serde_json = "1"
+tungstenite = "0.24"

@@ -1,0 +1,16 @@
+{
+  "name": "lognote-tauri",
+  "version": "0.1.0",
+  "private": true,
+  "description": "LogNote desktop — Tauri wrapped dual-pane Android log analyzer",
+  "scripts": {
+    "build:wasm": "wasm-pack build crates/lognote-wasm --target web --out-dir ../../web/wasm --out-name lognote_wasm",
+    "build:server": "cargo build -p lognote-server --release",
+    "web": "cargo run -p lognote-server",
+    "dev": "npm run build:wasm && tauri dev",
+    "build": "npm run build:wasm && tauri build"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2"
+  }
+}

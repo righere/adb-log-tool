@@ -1,0 +1,23 @@
+[package]
+name = "lognote-wasm"
+version = "0.1.0"
+edition = "2021"
+license = "Apache-2.0"
+description = "wasm-bindgen wrapper over lognote-core parsing (frontend file-open path)"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+# The wasm-opt bundled with wasm-pack rejects the bulk-memory ops rustc emits
+# by default; skip it (the module is already small enough for a local tool).
+[package.metadata.wasm-pack.profile.release]
+wasm-opt = false
+
+[package.metadata.wasm-pack.profile.dev]
+wasm-opt = false
+
+[dependencies]
+lognote-core = { path = "../lognote-core" }
+wasm-bindgen = "0.2"
+serde = { version = "1", features = ["derive"] }
+serde-wasm-bindgen = "0.6"

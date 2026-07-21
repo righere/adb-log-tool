@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LogLens · 主体界面预览</title>
+<style>
+  :root{
+    --page:#07090D; --win:#0E1117; --bar:#141922; --pane:#0B0E14;
+    --row:#0E121A; --row-hover:#161C26; --border:#232A35; --border-soft:#1A212C;
+    --txt:#E6E9EF; --txt2:#8B94A3; --txt3:#5F6878;
+    --accent:#2DD4E6; --accent-dim:#1796AC;
+    --lv-V:#8A93A3; --lv-D:#6BA8FF; --lv-I:#3FB950; --lv-W:#D9A23B; --lv-E:#F85149; --lv-F:#DB5FD3;
+    --mono:'SF Mono','JetBrains Mono','Cascadia Code',ui-monospace,Menlo,Consolas,monospace;
+    --sans:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'PingFang SC','Microsoft YaHei',sans-serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:radial-gradient(1200px 800px at 50% -10%,#0d1320,#07090D 60%);min-height:100vh;
+    display:flex;align-items:center;justify-content:center;padding:40px;font-family:var(--sans);color:var(--txt)}
+  .window{width:1280px;height:824px;background:var(--win);border:1px solid var(--border);
+    border-radius:14px;overflow:hidden;box-shadow:0 40px 120px rgba(0,0,0,.6),0 2px 0 rgba(255,255,255,.04) inset;
+    display:flex;flex-direction:column}
+  /* title bar */
+  .titlebar{height:40px;background:var(--bar);display:flex;align-items:center;padding:0 14px;
+    border-bottom:1px solid var(--border-soft);gap:8px}
+  .lights{display:flex;gap:8px}
+  .lights i{width:12px;height:12px;border-radius:50%;display:block}
+  .l-r{background:#ff5f57}.l-y{background:#febc2e}.l-g{background:#28c840}
+  .titlebar .t{position:absolute;left:50%;transform:translateX(-50%);font-size:13px;color:var(--txt2);font-weight:500}
+  .titlebar .ctr{margin-left:auto;display:flex;gap:14px;color:var(--txt3);font-size:13px}
+  /* live bar */
+  .livebar{height:54px;background:var(--win);display:flex;align-items:center;padding:0 16px;gap:14px;border-bottom:1px solid var(--border-soft)}
+  .brand{display:flex;align-items:center;gap:10px}
+  .brand .mk{width:26px;height:26px;border-radius:7px;background:linear-gradient(135deg,#101827,#1E2B40);
+    border:1px solid rgba(255,255,255,.1);position:relative;flex:none}
+  .brand .mk::before{content:"";position:absolute;left:5px;top:9px;width:11px;height:11px;border:2px solid var(--accent);border-radius:50%}
+  .brand .mk::after{content:"";position:absolute;left:13px;top:15px;width:6px;height:2px;background:var(--accent);border-radius:2px;transform:rotate(45deg)}
+  .brand b{font-size:15px;letter-spacing:.2px}
+  .spacer{flex:1}
+  .pill{display:flex;align-items:center;gap:7px;background:#0c1a1c;border:1px solid #143b3f;border-radius:999px;
+    padding:6px 12px;font-size:12.5px;color:#7fe3ef}
+  .pill .dot{width:8px;height:8px;border-radius:50%;background:#2DD4E6;box-shadow:0 0 0 3px rgba(45,212,230,.18)}
+  select,input{font-family:var(--sans);font-size:12.5px;color:var(--txt);background:#0c1018;
+    border:1px solid var(--border);border-radius:8px;padding:7px 10px;outline:none}
+  select{min-width:130px}
+  .proc{width:170px;color:var(--txt2)}
+  .btn{font-family:var(--sans);font-size:12.5px;font-weight:500;color:var(--txt);background:#0c1018;border:1px solid var(--border);
+    border-radius:8px;padding:7px 14px;cursor:pointer}
+  .btn.accent{background:linear-gradient(180deg,#2DD4E6,#1796AC);border-color:#1796AC;color:#04222a;font-weight:600}
+  .iconbtn{width:32px;height:32px;border-radius:8px;border:1px solid var(--border);background:#0c1018;display:flex;
+    align-items:center;justify-content:center;color:var(--txt2)}
+  .iconbtn .c{width:14px;height:14px;border-radius:50%;border:2px solid var(--txt2)}
+  /* filter bar */
+  .filterbar{height:50px;background:var(--bar);display:flex;align-items:center;gap:10px;padding:0 16px;border-bottom:1px solid var(--border-soft)}
+  .search{flex:1;display:flex;align-items:center;gap:8px;background:#0c1018;border:1px solid var(--border);border-radius:8px;padding:6px 10px}
+  .search .si{width:14px;height:14px;border:2px solid var(--txt3);border-radius:50%;position:relative;flex:none}
+  .search .si::after{content:"";position:absolute;left:11px;top:10px;width:6px;height:2px;background:var(--txt3);transform:rotate(45deg)}
+  .search input{border:none;background:none;flex:1;padding:2px;color:var(--txt);font-size:13px}
+  .modes{display:flex;gap:4px}
+  .modes span{font-size:11.5px;color:var(--txt2);border:1px solid var(--border);border-radius:6px;padding:5px 9px;cursor:pointer}
+  .modes span.on{background:rgba(45,212,230,.12);border-color:var(--accent-dim);color:var(--accent)}
+  .mini{width:128px}
+  .levels{display:flex;gap:5px}
+  .levels b{font-family:var(--mono);font-size:11px;font-weight:700;width:26px;height:26px;border-radius:6px;
+    display:flex;align-items:center;justify-content:center;border:1px solid var(--border);color:var(--txt2);cursor:pointer}
+  .levels b.all{width:auto;padding:0 9px;font-family:var(--sans);font-size:11px}
+  .levels b.on{border-color:currentColor}
+  .lv-V{color:var(--lv-V)}.lv-D{color:var(--lv-D)}.lv-I{color:var(--lv-I)}.lv-W{color:var(--lv-W)}.lv-E{color:var(--lv-E)}.lv-F{color:var(--lv-F)}
+  .tool{flex:1}
+  .acts{display:flex;gap:6px}
+  /* panes */
+  .panes{flex:1;display:flex;min-height:0}
+  .pane{background:var(--pane);display:flex;flex-direction:column;min-width:0}
+  .pane.l{flex:1.05}
+  .pane.r{flex:.95}
+  .phead{height:42px;display:flex;align-items:center;gap:12px;padding:0 16px;border-bottom:1px solid var(--border-soft)}
+  .phead h3{font-size:13.5px;font-weight:600}
+  .pane.r .phead{border-left:2px solid var(--accent)}
+  .stats{font-family:var(--mono);font-size:11.5px;color:var(--txt2)}
+  .stats b{font-weight:600}
+  .phead .nav{margin-left:auto;display:flex;gap:6px}
+  .phead .nav button{width:24px;height:24px;border-radius:6px;border:1px solid var(--border);background:#0c1018;color:var(--txt3);font-size:11px}
+  .colhead{display:grid;grid-template-columns:158px 46px 150px 1fr;gap:0;padding:7px 16px;font-size:11px;
+    color:var(--txt3);border-bottom:1px solid var(--border-soft);text-transform:uppercase;letter-spacing:.5px}
+  .logs{flex:1;overflow:hidden}
+  .row{display:grid;grid-template-columns:158px 46px 150px 1fr;gap:0;padding:5px 16px;font-family:var(--mono);
+    font-size:12.5px;line-height:1.5;border-bottom:1px solid rgba(255,255,255,.025);align-items:baseline}
+  .row:hover{background:var(--row-hover)}
+  .row .tm{color:var(--txt3)}
+  .row .lv{font-weight:700;font-size:11px}
+  .row .tg{color:var(--txt2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .row .msg{color:var(--txt);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .row mark{background:rgba(45,212,230,.18);color:#9af0fb;border-radius:3px;padding:0 2px;box-shadow:0 0 0 1px rgba(45,212,230,.35)}
+  .splitter{width:6px;background:var(--bar);border-left:1px solid var(--border-soft);border-right:1px solid var(--border-soft);cursor:col-resize}
+  /* status bar */
+  .statusbar{height:30px;background:var(--bar);border-top:1px solid var(--border-soft);display:flex;align-items:center;
+    gap:14px;padding:0 16px;font-size:11.5px;color:var(--txt3);font-family:var(--mono)}
+  .statusbar .ok{color:#5fd08a}
+  .statusbar .sp{flex:1}
+</style>
+</head>
+<body>
+  <div class="window">
+    <!-- title bar -->
+    <div class="titlebar">
+      <div class="lights"><i class="l-r"></i><i class="l-y"></i><i class="l-g"></i></div>
+      <div class="t">LogLens</div>
+      <div class="ctr"><span>—</span><span>▢</span><span>×</span></div>
+    </div>
+
+    <!-- live control bar -->
+    <div class="livebar">
+      <div class="brand"><div class="mk"></div><b>LogLens</b></div>
+      <div class="pill"><span class="dot"></span>已连接 · adb logcat</div>
+      <select><option>adb logcat</option><option>示例文件</option><option>模拟流</option></select>
+      <select><option>Pixel 8 (1A2B3C)</option></select>
+      <input class="proc" value="com.example.app">
+      <div class="spacer"></div>
+      <button class="btn accent">断开</button>
+      <button class="iconbtn"><span class="c"></span></button>
+    </div>
+
+    <!-- filter bar -->
+    <div class="filterbar">
+      <div class="search"><span class="si"></span><input value="displayadapter"></div>
+      <div class="modes"><span class="on">多关键字</span><span>正则</span><span>Aa</span></div>
+      <input class="mini" value="ActivityManager" placeholder="TAG">
+      <input class="mini" value="1234" placeholder="PID">
+      <div class="levels">
+        <b class="all on">全部</b>
+        <b class="lv-V">V</b><b class="lv-D">D</b><b class="lv-I on">I</b><b class="lv-W on">W</b><b class="lv-E on">E</b><b class="lv-F">F</b>
+      </div>
+      <div class="acts">
+        <button class="btn">保存过滤</button>
+        <button class="btn">历史</button>
+        <button class="btn">打开</button>
+        <button class="btn">导出</button>
+      </div>
+    </div>
+
+    <!-- dual panes -->
+    <div class="panes">
+      <!-- left: all logs -->
+      <div class="pane l">
+        <div class="phead">
+          <h3>全部日志</h3>
+          <span class="stats">12,480 行 · <b style="color:var(--lv-V)">V:120</b> <b style="color:var(--lv-D)">D:842</b> <b style="color:var(--lv-I)">I:9,310</b> <b style="color:var(--lv-W)">W:1,204</b> <b style="color:var(--lv-E)">E:1,003</b> <b style="color:var(--lv-F)">F:1</b></span>
+          <div class="nav"><button>▲</button><button>▼</button></div>
+        </div>
+        <div class="colhead"><span>时间</span><span>级别</span><span>标签</span><span>内容</span></div>
+        <div class="logs">
+          <div class="row"><span class="tm">07-11 23:29:26.908</span><span class="lv" style="color:var(--lv-D)">D</span><span class="tg">displayadapter</span><span class="msg">onResume called, surface reattached</span></div>
+          <div class="row"><span class="tm">07-11 23:29:27.012</span><span class="lv" style="color:var(--lv-I)">I</span><span class="tg">ActivityManager</span><span class="msg">START u0 {com.example.app/.MainActivity}</span></div>
+          <div class="row"><span class="tm">07-11 23:29:27.140</span><span class="lv" style="color:var(--lv-W)">W</span><span class="tg">System.err</span><span class="msg">warning: deprecated API usage in init</span></div>
+          <div class="row"><span class="tm">07-11 23:29:27.302</span><span class="lv" style="color:var(--lv-E)">E</span><span class="tg">AndroidRuntime</span><span class="msg">FATAL EXCEPTION: main, null pointer in bind</span></div>
+          <div class="row"><span class="tm">07-11 23:29:27.410</span><span class="lv" style="color:var(--lv-I)">I</span><span class="tg">displayadapter</span><span class="msg">render frame, 60fps sustained</span></div>
+          <div class="row"><span class="tm">07-11 23:29:28.001</span><span class="lv" style="color:var(--lv-D)">D</span><span class="tg">OpenGLRenderer</span><span class="msg">GPU latency 4.2ms, swap buffers ok</span></div>
+          <div class="row"><span class="tm">07-11 23:29:28.120</span><span class="lv" style="color:var(--lv-W)">W</span><span class="tg">ActivityManager</span><span class="msg">Slow dispatch took 38ms on main thread</span></div>
+          <div class="row"><span class="tm">07-11 23:29:28.240</span><span class="lv" style="color:var(--lv-I)">I</span><span class="tg">Choreographer</span><span class="msg">Skipped 2 frames, app doing too much</span></div>
+          <div class="row"><span class="tm">07-11 23:29:29.001</span><span class="lv" style="color:var(--lv-E)">E</span><span class="tg">SQLiteLog</span><span class="msg">(14) cannot open file at path /data/db</span></div>
+          <div class="row"><span class="tm">07-11 23:29:29.330</span><span class="lv" style="color:var(--lv-I)">I</span><span class="tg">displayadapter</span><span class="msg">onPause called, releasing surface</span></div>
+        </div>
+      </div>
+
+      <div class="splitter"></div>
+
+      <!-- right: filtered logs -->
+      <div class="pane r">
+        <div class="phead">
+          <h3>过滤日志</h3>
+          <span class="stats">3 行 · <b style="color:var(--lv-D)">D:1</b> <b style="color:var(--lv-I)">I:2</b></span>
+          <div class="nav"><button>▲</button><button>▼</button></div>
+        </div>
+        <div class="colhead"><span>时间</span><span>级别</span><span>标签</span><span>内容</span></div>
+        <div class="logs">
+          <div class="row"><span class="tm">07-11 23:29:26.908</span><span class="lv" style="color:var(--lv-D)">D</span><span class="tg">displayadapter</span><span class="msg">onResume called, surface reattached</span></div>
+          <div class="row"><span class="tm">07-11 23:29:27.410</span><span class="lv" style="color:var(--lv-I)">I</span><span class="tg">displayadapter</span><span class="msg">render frame, <mark>displayadapter</mark> 60fps sustained</span></div>
+          <div class="row"><span class="tm">07-11 23:29:29.330</span><span class="lv" style="color:var(--lv-I)">I</span><span class="tg">displayadapter</span><span class="msg">onPause called, releasing surface</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- status bar -->
+    <div class="statusbar">
+      <span class="ok">Rust WASM core 已就绪</span>
+      <span>·</span>
+      <span>自动保存 → ~/logs/lognote-filtered.log</span>
+      <span class="sp"></span>
+      <span>已接收 12,480 行</span>
+      <span>·</span>
+      <span>localhost:18733</span>
+    </div>
+  </div>
+</body>
+</html>

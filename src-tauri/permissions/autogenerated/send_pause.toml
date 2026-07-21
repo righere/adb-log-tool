@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-send-pause"
+description = "Enables the send_pause command without any pre-configured scope."
+commands.allow = ["send_pause"]
+
+[[permission]]
+identifier = "deny-send-pause"
+description = "Denies the send_pause command without any pre-configured scope."
+commands.deny = ["send_pause"]

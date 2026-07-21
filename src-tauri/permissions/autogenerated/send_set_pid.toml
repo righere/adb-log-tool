@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-send-set-pid"
+description = "Enables the send_set_pid command without any pre-configured scope."
+commands.allow = ["send_set_pid"]
+
+[[permission]]
+identifier = "deny-send-set-pid"
+description = "Denies the send_set_pid command without any pre-configured scope."
+commands.deny = ["send_set_pid"]

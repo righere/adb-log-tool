@@ -1,0 +1,42 @@
+<svg width="1024" height="1024" viewBox="0 0 1024 1024" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="t d">
+  <title id="t">LogLens app icon</title>
+  <desc id="d">A magnifying glass over colored log lines, representing focused inspection of logs.</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#101827"/>
+      <stop offset="1" stop-color="#1E2B40"/>
+    </linearGradient>
+    <linearGradient id="lens" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#3FE0F5"/>
+      <stop offset="1" stop-color="#1FA8CF"/>
+    </linearGradient>
+    <filter id="soft" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="18" stdDeviation="26" flood-color="#000000" flood-opacity="0.45"/>
+    </filter>
+  </defs>
+
+  <g filter="url(#soft)">
+    <rect x="32" y="32" width="960" height="960" rx="220" fill="url(#bg)"/>
+    <rect x="32.5" y="32.5" width="959" height="959" rx="219.5" fill="none" stroke="#FFFFFF" stroke-opacity="0.10" stroke-width="2"/>
+  </g>
+
+  <!-- log lines (the "signal" being searched) -->
+  <g>
+    <rect x="232" y="356" width="430" height="36" rx="18" fill="#6BA8FF"/>
+    <rect x="232" y="430" width="540" height="36" rx="18" fill="#3FB950"/>
+    <rect x="232" y="504" width="372" height="36" rx="18" fill="#D9A23B"/>
+    <rect x="232" y="578" width="300" height="36" rx="18" fill="#F85149"/>
+  </g>
+
+  <!-- magnifier lens -->
+  <g>
+    <circle cx="612" cy="470" r="196" fill="#0C1320" fill-opacity="0.55" stroke="url(#lens)" stroke-width="30"/>
+    <circle cx="612" cy="470" r="196" fill="none" stroke="#FFFFFF" stroke-opacity="0.18" stroke-width="2"/>
+    <path d="M735 593 L836 694" stroke="url(#lens)" stroke-width="44" stroke-linecap="round"/>
+    <path d="M735 593 L836 694" stroke="#FFFFFF" stroke-opacity="0.22" stroke-width="6" stroke-linecap="round"/>
+    <!-- specular highlight -->
+    <path d="M520 392 A150 150 0 0 1 660 360" fill="none" stroke="#FFFFFF" stroke-opacity="0.35" stroke-width="10" stroke-linecap="round"/>
+    <!-- plus cue inside lens -->
+    <path d="M612 432 L612 508 M574 470 L650 470" stroke="#3FE0F5" stroke-width="12" stroke-linecap="round" stroke-opacity="0.9"/>
+  </g>
+</svg>

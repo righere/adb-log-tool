@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-send-auto-save"
+description = "Enables the send_auto_save command without any pre-configured scope."
+commands.allow = ["send_auto_save"]
+
+[[permission]]
+identifier = "deny-send-auto-save"
+description = "Denies the send_auto_save command without any pre-configured scope."
+commands.deny = ["send_auto_save"]

@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-send-list-devices"
+description = "Enables the send_list_devices command without any pre-configured scope."
+commands.allow = ["send_list_devices"]
+
+[[permission]]
+identifier = "deny-send-list-devices"
+description = "Denies the send_list_devices command without any pre-configured scope."
+commands.deny = ["send_list_devices"]

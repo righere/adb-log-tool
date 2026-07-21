@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-send-set-device"
+description = "Enables the send_set_device command without any pre-configured scope."
+commands.allow = ["send_set_device"]
+
+[[permission]]
+identifier = "deny-send-set-device"
+description = "Denies the send_set_device command without any pre-configured scope."
+commands.deny = ["send_set_device"]

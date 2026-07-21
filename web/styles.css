@@ -1,0 +1,839 @@
+/* =========================================================================
+   LogNote · 高级日志分析台 — 样式
+   设计：玻璃拟态 + 三态主题 + 可拖拽双窗格 + 微交互
+   ========================================================================= */
+
+:root {
+  --bg: #eef1f6;
+  --bg2: #e2e7f0;
+  --text: #1b2330;
+  --muted: #5b6675;
+  --glass: rgba(255, 255, 255, 0.55);
+  --glass-brd: rgba(255, 255, 255, 0.65);
+  --shadow: 0 12px 44px rgba(20, 30, 60, 0.14);
+  --shadow-sm: 0 4px 18px rgba(20, 30, 60, 0.10);
+  --accent: #5b9bff;
+  --accent2: #8a5bff;
+  --radius: 18px;
+  --radius-sm: 12px;
+  --ring: rgba(91, 155, 255, 0.35);
+  --ok: #2fbf6b;
+  --warn: #f5b942;
+  --err: #ff5d5d;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0b0e15;
+    --bg2: #080b11;
+    --text: #e9eef7;
+    --muted: #97a3b6;
+    --glass: rgba(255, 255, 255, 0.055);
+    --glass-brd: rgba(255, 255, 255, 0.10);
+    --shadow: 0 12px 44px rgba(0, 0, 0, 0.55);
+    --shadow-sm: 0 4px 18px rgba(0, 0, 0, 0.45);
+    --accent: #6ea8ff;
+    --accent2: #a78bff;
+    --ring: rgba(110, 168, 255, 0.45);
+    --ok: #36d27b;
+    --warn: #ffce5c;
+    --err: #ff6b6b;
+  }
+}
+
+[data-theme="dark"] {
+  --bg: #0b0e15;
+  --bg2: #080b11;
+  --text: #e9eef7;
+  --muted: #97a3b6;
+  --glass: rgba(255, 255, 255, 0.055);
+  --glass-brd: rgba(255, 255, 255, 0.10);
+  --shadow: 0 12px 44px rgba(0, 0, 0, 0.55);
+  --shadow-sm: 0 4px 18px rgba(0, 0, 0, 0.45);
+  --accent: #6ea8ff;
+  --accent2: #a78bff;
+  --ring: rgba(110, 168, 255, 0.45);
+  --ok: #36d27b;
+  --warn: #ffce5c;
+  --err: #ff6b6b;
+}
+
+* { box-sizing: border-box; }
+
+/* =========================================================================
+   Body — 全高 flex 列布局
+   ========================================================================= */
+body {
+  margin: 0;
+  height: 100vh;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  font-family: "SF Pro Display", "PingFang SC", "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  color: var(--text);
+  background:
+    radial-gradient(1200px 700px at 12% -10%, color-mix(in srgb, var(--accent) 22%, transparent), transparent 60%),
+    radial-gradient(1000px 600px at 95% 0%, color-mix(in srgb, var(--accent2) 18%, transparent), transparent 55%),
+    linear-gradient(160deg, var(--bg), var(--bg2));
+  background-attachment: fixed;
+  transition: background 0.5s ease, color 0.4s ease;
+  -webkit-font-smoothing: antialiased;
+}
+
+#bg {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  opacity: 0.65;
+}
+
+/* =========================================================================
+   Glass 通用
+   ========================================================================= */
+.glass {
+  background: var(--glass);
+  backdrop-filter: blur(22px) saturate(180%);
+  -webkit-backdrop-filter: blur(22px) saturate(180%);
+  border: 1px solid var(--glass-brd);
+  box-shadow: var(--shadow);
+  border-radius: var(--radius);
+}
+
+/* =========================================================================
+   Topbar
+   ========================================================================= */
+.topbar {
+  flex-shrink: 0;
+  margin: 10px 18px 0;
+  padding: 10px 20px;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 14px;
+  position: relative;
+  z-index: 30;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--glass-brd);
+}
+
+.logo {
+  font-size: 24px;
+  color: var(--accent);
+  filter: drop-shadow(0 0 10px var(--ring));
+  animation: spin 9s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.title {
+  font-size: 24px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  background: linear-gradient(100deg, var(--accent), var(--accent2));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.live-controls {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+/* =========================================================================
+   Buttons
+   ========================================================================= */
+.btn {
+  border: none;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 600;
+  padding: 11px 20px;
+  border-radius: 999px;
+  color: var(--text);
+  transition: transform 0.18s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.25s ease, background 0.25s ease;
+  will-change: transform;
+}
+.btn-sm {
+  font-size: 12.5px;
+  padding: 8px 14px;
+}
+.btn-accent {
+  background: linear-gradient(100deg, var(--accent), var(--accent2));
+  color: #fff;
+  box-shadow: 0 6px 18px var(--ring);
+}
+.btn-accent:hover { box-shadow: 0 10px 28px var(--ring); }
+.btn-ghost {
+  background: color-mix(in srgb, var(--text) 8%, transparent);
+  border: 1px solid var(--glass-brd);
+}
+.btn-ghost:hover { background: color-mix(in srgb, var(--text) 14%, transparent); }
+.btn-icon { padding: 8px 12px; background: color-mix(in srgb, var(--text) 8%, transparent); border: 1px solid var(--glass-brd); font-size: 15px; }
+
+/* =========================================================================
+   Status Dot
+   ========================================================================= */
+.status {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12.5px;
+  font-weight: 700;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--glass-brd);
+  background: color-mix(in srgb, var(--text) 5%, transparent);
+  color: var(--muted);
+  white-space: nowrap;
+}
+.status .dot {
+  width: 8px; height: 8px; border-radius: 50%;
+  background: var(--muted);
+}
+.status[data-state="connecting"] { color: var(--accent); }
+.status[data-state="connecting"] .dot { background: var(--accent); animation: pulse 1s infinite; }
+.status[data-state="on"] { color: var(--ok); }
+.status[data-state="on"] .dot { background: var(--ok); animation: pulse 1.6s infinite; }
+.status[data-state="error"] { color: var(--err); }
+.status[data-state="error"] .dot { background: var(--err); }
+@keyframes pulse {
+  0% { box-shadow: 0 0 0 0 color-mix(in srgb, currentColor 55%, transparent); }
+  70% { box-shadow: 0 0 0 9px transparent; }
+  100% { box-shadow: 0 0 0 0 transparent; }
+}
+.auto {
+  display: inline-flex; align-items: center; gap: 5px;
+  font-size: 12.5px; color: var(--muted); cursor: pointer; user-select: none; white-space: nowrap;
+}
+.live-count {
+  font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap;
+}
+
+/* =========================================================================
+   Toolbar
+   ========================================================================= */
+.toolbar {
+  flex-shrink: 0;
+  margin: 10px 18px 0;
+  padding: 12px 16px;
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  flex-wrap: wrap;
+  position: relative;
+  z-index: 20;
+}
+.search-wrap { position: relative; flex: 1 1 260px; }
+.search-icon { position: absolute; left: 13px; top: 50%; transform: translateY(-50%); color: var(--muted); font-size: 16px; }
+.search {
+  width: 100%;
+  padding: 9px 13px 9px 36px;
+  border-radius: 999px;
+  border: 1px solid var(--glass-brd);
+  background: color-mix(in srgb, var(--text) 6%, transparent);
+  color: var(--text);
+  font-size: 13.5px;
+  outline: none;
+  transition: box-shadow 0.2s ease, border-color 0.2s ease;
+}
+.search:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--ring); }
+.search::placeholder { color: var(--muted); }
+
+.mini {
+  padding: 8px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--glass-brd);
+  background: color-mix(in srgb, var(--text) 6%, transparent);
+  color: var(--text);
+  font-size: 12.5px;
+  outline: none;
+  transition: box-shadow 0.2s ease, border-color 0.2s ease;
+  max-width: 180px;
+}
+.mini:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--ring); }
+.mini::placeholder { color: var(--muted); }
+.mini-sm { width: 82px; flex: 0 0 auto; }
+
+.search-modes { display: flex; gap: 5px; flex-shrink: 0; }
+.chip-mini {
+  border: 1px solid var(--glass-brd);
+  background: color-mix(in srgb, var(--text) 5%, transparent);
+  color: var(--muted);
+  font-weight: 700;
+  font-size: 11.5px;
+  padding: 7px 9px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  white-space: nowrap;
+}
+.chip-mini:hover { color: var(--text); }
+.chip-mini.active {
+  color: #fff;
+  background: linear-gradient(100deg, var(--accent), var(--accent2));
+  border-color: transparent;
+}
+
+.levels { display: flex; gap: 6px; flex-wrap: wrap; flex-shrink: 0; }
+.chip {
+  border: 1px solid var(--glass-brd);
+  background: color-mix(in srgb, var(--text) 5%, transparent);
+  color: var(--muted);
+  font-weight: 700;
+  font-size: 12px;
+  min-width: 34px;
+  padding: 7px 10px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+.chip:hover { color: var(--text); transform: translateY(-1px); }
+.chip.active {
+  color: #fff;
+  background: linear-gradient(100deg, var(--accent), var(--accent2));
+  border-color: transparent;
+  box-shadow: 0 4px 14px var(--ring);
+}
+
+.toolbar-actions {
+  display: flex;
+  gap: 6px;
+  flex-shrink: 0;
+  margin-left: auto;
+  align-items: center;
+}
+.tb-sep {
+  width: 1px;
+  height: 20px;
+  background: var(--glass-brd);
+  margin: 0 4px;
+}
+
+/* =========================================================================
+   History Dropdown
+   ========================================================================= */
+.history-wrap { position: relative; }
+.history-drop {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  margin-top: 6px;
+  min-width: 280px;
+  max-height: 320px;
+  overflow-y: auto;
+  background: var(--bg);
+  border: 1px solid var(--glass-brd);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow);
+  z-index: 100;
+  padding: 6px;
+}
+.history-drop::-webkit-scrollbar { width: 5px; }
+.history-drop::-webkit-scrollbar-thumb { background: color-mix(in srgb, var(--text) 15%, transparent); border-radius: 5px; }
+
+.history-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 9px 12px;
+  border-radius: 8px;
+  font-size: 13px;
+  cursor: pointer;
+  transition: background 0.15s ease;
+  color: var(--text);
+}
+.history-item:hover { background: color-mix(in srgb, var(--text) 8%, transparent); }
+.history-item-name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
+.history-item-preview { font-size: 11px; color: var(--muted); margin-left: 8px; flex-shrink: 0; max-width: 100px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.history-item-del {
+  margin-left: 8px;
+  width: 20px; height: 20px;
+  border-radius: 50%;
+  border: none;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  font-size: 14px;
+  display: flex; align-items: center; justify-content: center;
+  transition: all 0.15s ease;
+  flex-shrink: 0;
+}
+.history-item-del:hover { background: color-mix(in srgb, var(--err) 20%, transparent); color: var(--err); }
+.history-empty { padding: 12px; text-align: center; color: var(--muted); font-size: 12px; }
+
+/* =========================================================================
+   Dual Pane — 可拖拽分栏
+   ========================================================================= */
+.dual-pane {
+  flex: 1;
+  min-height: 0;
+  margin: 10px 18px 12px;
+  display: grid;
+  grid-template-columns: 1fr 6px 1fr;
+  gap: 0;
+  overflow: hidden;
+}
+
+.pane {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  min-height: 0;
+}
+
+/* =========================================================================
+   Splitter — 可拖拽分栏手柄
+   ========================================================================= */
+.splitter {
+  width: 6px;
+  cursor: col-resize;
+  background: transparent;
+  position: relative;
+  z-index: 10;
+  flex-shrink: 0;
+  transition: background 0.2s ease;
+}
+.splitter::after {
+  content: "";
+  position: absolute;
+  inset: 0 2px;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--text) 10%, transparent);
+  transition: background 0.2s ease;
+}
+.splitter:hover::after,
+.splitter.active::after {
+  background: var(--accent);
+}
+.splitter.active { cursor: col-resize; }
+
+/* =========================================================================
+   Pane Head
+   ========================================================================= */
+.pane-head {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 14px 6px;
+  border-bottom: 1px solid var(--glass-brd);
+}
+
+.pane-title {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text);
+  white-space: nowrap;
+}
+
+.pane-head-right {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.pane-stats {
+  font-size: 11px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  text-align: right;
+}
+
+/* =========================================================================
+   Scroll Buttons — ▲/▼
+   ========================================================================= */
+.scroll-btn {
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  border: 1px solid var(--glass-brd);
+  background: color-mix(in srgb, var(--text) 5%, transparent);
+  color: var(--muted);
+  cursor: pointer;
+  font-size: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.15s ease;
+  padding: 0;
+}
+.scroll-btn:hover {
+  color: var(--accent);
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+}
+
+/* =========================================================================
+   Log Head
+   ========================================================================= */
+.log-head {
+  flex-shrink: 0;
+  display: grid;
+  grid-template-columns: 120px 40px 100px 1fr;
+  gap: 10px;
+  align-items: center;
+  padding: 7px 16px;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  border-bottom: 1px solid var(--glass-brd);
+}
+
+/* =========================================================================
+   Log List
+   ========================================================================= */
+.log-list {
+  flex: 1;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  position: relative;
+}
+.log-list::-webkit-scrollbar { width: 7px; }
+.log-list::-webkit-scrollbar-thumb {
+  background: color-mix(in srgb, var(--text) 15%, transparent);
+  border-radius: 7px;
+}
+
+/* 虚拟列表：spacer 撑出完整滚动高度，rows 容器绝对定位并整体平移到首个可见行。
+   仅渲染可见窗口 + overscan，DOM 节点数恒定，与日志总量无关。 */
+.vl-spacer { width: 1px; flex: none; }
+.vl-rows {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  will-change: transform;
+}
+
+/* =========================================================================
+   Log Row
+   ========================================================================= */
+.log-row {
+  display: grid;
+  grid-template-columns: 120px 40px 100px 1fr;
+  gap: 10px;
+  align-items: center;
+  padding: 8px 16px;
+  border-radius: 8px;
+  font-size: 13px;
+  line-height: 1.4;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+/* 入场动画仅用于非实时行（文件加载），实时流式行禁用动画——避免数千条同时跑
+   CSS 动画把 WebKit 合成/绘制压垮（实测是高吞吐下 UI 卡顿的主因） */
+.log-row:not(.live) {
+  animation: rowIn 0.28s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+@keyframes rowIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+/* 虚拟化后行被复用/重排，入场动画无意义且会导致行高抖动 → 固定行高、禁用动画。
+   联动高亮改用静态背景：虚拟列表每帧 replaceChildren 会重挂节点，CSS 动画会被
+   反复重启形成频闪，故用一次性静态高亮 + JS 定时移除 class（见 virtualList.flashRow）。 */
+.log-list.virtual .log-row { animation: none; }
+.log-list.virtual .log-row.linked-flash { animation: none; }
+
+.log-row:hover {
+  background: color-mix(in srgb, var(--text) 6%, transparent);
+}
+.log-row.none { opacity: 0.7; }
+/* 实时行不跑入场/高亮动画：background 动画无法走合成器，数千条并发会卡死主线程 */
+.log-row.live {
+  animation: none;
+}
+
+/* 联动定位高亮（静态背景，见上方说明；由 JS 定时移除 class 实现"短暂高亮后消失"） */
+.log-row.linked-flash {
+  background: color-mix(in srgb, var(--accent) 26%, transparent);
+  box-shadow: inset 0 0 0 2px var(--ring);
+}
+
+.c-time { font-variant-numeric: tabular-nums; color: var(--muted); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.c-level { display: flex; justify-content: center; }
+.c-tag { color: var(--accent); font-weight: 600; font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.c-msg { color: var(--text); font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.c-msg.muted { color: var(--muted); font-style: italic; }
+
+/* =========================================================================
+   Badge
+   ========================================================================= */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 800;
+  color: #fff;
+  background: var(--c, #888);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--c) 40%, transparent), 0 3px 10px color-mix(in srgb, var(--c) 30%, transparent);
+}
+
+/* =========================================================================
+   Highlight
+   ========================================================================= */
+mark.hl {
+  background: color-mix(in srgb, var(--filter-color, var(--accent2)) 38%, transparent);
+  color: var(--text);
+  border-radius: 3px;
+  padding: 0 2px;
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--filter-color, var(--accent2)) 40%, transparent);
+}
+
+/* =========================================================================
+   Empty State
+   ========================================================================= */
+.pane-empty {
+  position: absolute;
+  inset: 0;
+  align-items: center;
+  justify-content: center;
+  color: var(--muted);
+  font-size: 13px;
+  opacity: 0.7;
+  pointer-events: none;
+}
+.pane-empty:not([hidden]) {
+  display: flex;
+}
+.trunc-note {
+  padding: 10px 16px;
+  text-align: center;
+  color: var(--muted);
+  font-size: 11.5px;
+  border-top: 1px solid var(--glass-brd);
+}
+
+/* =========================================================================
+   Modal — 保存过滤条件
+   ========================================================================= */
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.35);
+  backdrop-filter: blur(4px);
+}
+.modal-overlay:not([hidden]) {
+  display: flex;
+}
+.modal {
+  width: 380px;
+  max-width: 90vw;
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.modal h3 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+}
+.modal-input {
+  padding: 10px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--glass-brd);
+  background: color-mix(in srgb, var(--text) 6%, transparent);
+  color: var(--text);
+  font-size: 14px;
+  outline: none;
+}
+.modal-input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--ring); }
+.modal-actions {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+}
+
+/* =========================================================================
+   Footer
+   ========================================================================= */
+.foot {
+  flex-shrink: 0;
+  text-align: center;
+  color: var(--muted);
+  font-size: 11.5px;
+  padding: 8px 0 14px;
+  opacity: 0.75;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+.foot-sep { opacity: 0.4; }
+#wasmStatus.ok { color: var(--ok); }
+#wasmStatus.fallback { color: var(--err); }
+
+/* =========================================================================
+   Max Rows Input
+   ========================================================================= */
+.max-rows-input {
+  width: 64px;
+  padding: 4px 6px;
+  border-radius: 6px;
+  border: 1px solid var(--glass-brd);
+  background: color-mix(in srgb, var(--text) 6%, transparent);
+  color: var(--text);
+  font-size: 12px;
+  outline: none;
+  text-align: center;
+}
+.max-rows-input:focus { border-color: var(--accent); box-shadow: 0 0 0 2px var(--ring); }
+
+/* =========================================================================
+   Auto Save Button
+   ========================================================================= */
+#autoSaveBtn.active {
+  background: linear-gradient(100deg, var(--ok), color-mix(in srgb, var(--ok) 70%, var(--accent)));
+  color: #fff;
+  border-color: transparent;
+}
+#autoSaveStatus { color: var(--ok); }
+
+/* =========================================================================
+   Color Picker — Modal
+   ========================================================================= */
+.color-picker-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.color-label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.color-swatches {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.color-swatch {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 2px solid transparent;
+  background: var(--c);
+  cursor: pointer;
+  transition: all 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+  padding: 0;
+}
+.color-swatch:hover { transform: scale(1.15); }
+.color-swatch.active {
+  border-color: var(--text);
+  box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--c);
+  transform: scale(1.1);
+}
+
+/* =========================================================================
+   History Item Color Dot
+   ========================================================================= */
+.history-item-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  margin-right: 2px;
+}
+
+/* =========================================================================
+   Process Search Dropdown
+   ========================================================================= */
+.process-search { position: relative; z-index: 30; }
+.process-search-drop {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  margin-top: 4px;
+  min-width: 300px;
+  max-height: 340px;
+  overflow-y: auto;
+  background: var(--bg);
+  border: 1px solid var(--glass-brd);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow);
+  z-index: 50;
+  padding: 4px;
+}
+.process-search-drop::-webkit-scrollbar { width: 5px; }
+.process-search-drop::-webkit-scrollbar-thumb { background: color-mix(in srgb, var(--text) 15%, transparent); border-radius: 5px; }
+.process-search-item {
+  padding: 8px 12px;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 13px;
+  color: var(--text);
+  transition: background 0.12s ease;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.process-search-item:hover { background: color-mix(in srgb, var(--text) 8%, transparent); }
+.process-search-item.selected {
+  background: color-mix(in srgb, var(--accent) 15%, transparent);
+  color: var(--accent);
+  font-weight: 600;
+}
+.process-search-item .pid-muted { color: var(--muted); font-size: 11px; }
+.process-search-empty { padding: 12px; text-align: center; color: var(--muted); font-size: 12px; }
+
+/* =========================================================================
+   Filtered Pane — colored left border
+   ========================================================================= */
+#filteredPane .log-row {
+  border-left: 3px solid color-mix(in srgb, var(--filter-color, var(--accent2)) 30%, transparent);
+  padding-left: 13px;
+}
+
+/* =========================================================================
+   Responsive
+   ========================================================================= */
+@media (max-width: 860px) {
+  .dual-pane {
+    grid-template-columns: 1fr;
+    grid-template-rows: 1fr 6px 1fr;
+  }
+  .splitter {
+    width: 100%;
+    height: 6px;
+    cursor: row-resize;
+  }
+  .splitter::after {
+    inset: 2px 0;
+  }
+
+  .topbar { margin: 6px 8px 0; padding: 8px 14px; gap: 8px; }
+  .toolbar { margin: 6px 8px 0; padding: 10px 12px; gap: 8px; }
+  .dual-pane { margin: 6px 8px 8px; }
+  .log-head, .log-row {
+    grid-template-columns: 100px 36px 80px 1fr;
+    gap: 6px; padding: 6px 10px; font-size: 11.5px;
+  }
+  .c-tag { font-size: 11px; }
+  .c-time { font-size: 11px; }
+  .c-msg { font-size: 11.5px; }
+  .live-controls { gap: 6px; }
+  .toolbar-actions { margin-left: 0; }
+  .title { font-size: 20px; }
+  .logo { font-size: 20px; }
+  .mini-sm { width: 68px; }
+}

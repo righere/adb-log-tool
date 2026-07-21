@@ -1,0 +1,16 @@
+[package]
+name = "lognote-tauri"
+version = "0.1.0"
+description = "LogNote desktop — Tauri wrapped dual-pane Android log analyzer"
+authors = ["LogNote"]
+edition = "2021"
+license = "Apache-2.0"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+lognote-core = { path = "../crates/lognote-core" }

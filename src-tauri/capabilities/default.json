@@ -1,0 +1,19 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "Capability for the main window — LogNote desktop",
+  "windows": ["main"],
+  "permissions": [
+    "core:default",
+    "allow-start-source",
+    "allow-stop-source",
+    "allow-send-pause",
+    "allow-send-resume",
+    "allow-send-set-pid",
+    "allow-send-set-device",
+    "allow-send-list-devices",
+    "allow-send-list-processes",
+    "allow-send-auto-save",
+    "allow-open-devtools"
+  ]
+}

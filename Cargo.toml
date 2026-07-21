@@ -1,0 +1,13 @@
+[workspace]
+resolver = "2"
+members = [
+    "src-tauri",
+    "crates/lognote-core",
+    "crates/lognote-server",
+    "crates/lognote-wasm",
+]
+# Tauri builds `src-tauri` directly; the wasm crate is built by wasm-pack.
+default-members = ["src-tauri"]
+
+[profile.release]
+strip = true
