@@ -71,6 +71,10 @@
       <button class="chip" data-level="F">F</button>
     </div>
     <div class="toolbar-actions">
+      <span class="col-toggles" title="自定义表格显示列">
+        <button class="chip-mini" id="colPidBtn" title="显示/隐藏 PID 列">PID</button>
+        <button class="chip-mini" id="colTidBtn" title="显示/隐藏 TID 列">TID</button>
+      </span>
       <button class="magnetic btn btn-ghost btn-sm" id="layoutBtn" title="切换双窗格横向/纵向布局">⬒ 布局</button>
       <button class="magnetic btn btn-ghost btn-sm" id="saveFilterBtn" title="保存当前过滤条件（含颜色）">🔖 保存过滤</button>
       <div class="history-wrap" id="historyWrap">
@@ -100,6 +104,8 @@
       <div class="log-head">
         <span class="c-time">时间</span>
         <span class="c-level">级别</span>
+        <span class="c-pid">PID</span>
+        <span class="c-tid">TID</span>
         <span class="c-tag">标签</span>
         <span class="c-msg">内容</span>
       </div>
@@ -124,6 +130,8 @@
       <div class="log-head">
         <span class="c-time">时间</span>
         <span class="c-level">级别</span>
+        <span class="c-pid">PID</span>
+        <span class="c-tid">TID</span>
         <span class="c-tag">标签</span>
         <span class="c-msg">内容</span>
       </div>

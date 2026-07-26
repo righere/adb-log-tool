@@ -64,6 +64,8 @@ function cacheDom() {
     themeBtn: $("#themeBtn"),
     particlesBtn: $("#particlesBtn"),
     layoutBtn: $("#layoutBtn"),
+    colPidBtn: $("#colPidBtn"),
+    colTidBtn: $("#colTidBtn"),
 
     // log detail modal
     detailModal: $("#detailModal"),

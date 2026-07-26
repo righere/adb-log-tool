@@ -20,14 +20,18 @@ export function renderRow(entry, filter, row) {
     const badge = document.createElement("span");
     badge.className = "badge";
     l.appendChild(badge);
+    const pid = document.createElement("span");
+    pid.className = "c-pid";
+    const tid = document.createElement("span");
+    tid.className = "c-tid";
     const tag = document.createElement("span");
     tag.className = "c-tag";
     const msg = document.createElement("span");
     msg.className = "c-msg";
-    row.append(t, l, tag, msg);
-    row._cells = { t, l, badge, msg, tag };
+    row.append(t, l, pid, tid, tag, msg);
+    row._cells = { t, l, badge, pid, tid, msg, tag };
   }
-  const { t, badge, msg, tag } = row._cells;
+  const { t, badge, pid, tid, msg, tag } = row._cells;
 
   row.className = "log-row" + (entry.none ? " none" : "");
   row.dataset.num = entry.num;
@@ -44,6 +48,8 @@ export function renderRow(entry, filter, row) {
   }
 
   tag.textContent = entry.tag || "";
+  pid.textContent = entry.pid || "";
+  tid.textContent = entry.tid || "";
 
   msg.className = "c-msg" + (entry.none ? " muted" : "");
   if (filter.query) msg.innerHTML = filter.highlight(entry.msg);

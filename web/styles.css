@@ -311,6 +311,7 @@ body {
   margin-left: auto;
   align-items: center;
 }
+.col-toggles { display: flex; gap: 4px; align-items: center; }
 .tb-sep {
   width: 1px;
   height: 20px;
@@ -505,6 +506,29 @@ body {
   text-transform: uppercase;
   letter-spacing: 0.05em;
   border-bottom: 1px solid var(--glass-brd);
+}
+
+/* -- 自定义显示列（PID/TID）：单元格常驻 DOM，按 body class 控制显隐与网格模板。
+   display:none 的单元格不产生 grid item，其余单元格按序填充轨道即可对齐。 -- */
+.c-pid, .c-tid { display: none; }
+body.show-pid .c-pid, body.show-tid .c-tid {
+  display: block;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+  font-size: 12px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+body.show-pid:not(.show-tid) .log-head,
+body.show-pid:not(.show-tid) .log-row,
+body.show-tid:not(.show-pid) .log-head,
+body.show-tid:not(.show-pid) .log-row {
+  grid-template-columns: 120px 40px 56px 100px auto;
+}
+body.show-pid.show-tid .log-head,
+body.show-pid.show-tid .log-row {
+  grid-template-columns: 120px 40px 56px 56px 100px auto;
 }
 
 /* =========================================================================

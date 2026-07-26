@@ -7,6 +7,7 @@ const LS_FILTERS = "lognote-saved-filters";
 const LS_THEME = "lognote-theme";
 const LS_MAX_ROWS = "lognote-max-rows";
 const LS_LAYOUT = "lognote-layout";
+const LS_COLS = "lognote-cols";
 
 /**
  * Wires all non-live UI: search/level/tag/pid filters, the save-filter modal,
@@ -391,6 +392,30 @@ export function initControls(app) {
       } catch (_) {}
     });
   }
+  // -- 自定义显示列（PID/TID，作用于两个窗格，持久化）------------------------
+  const colState = { pid: false, tid: false };
+  try {
+    const saved = JSON.parse(localStorage.getItem(LS_COLS) || "{}");
+    colState.pid = !!saved.pid;
+    colState.tid = !!saved.tid;
+  } catch (_) {}
+  function applyCols() {
+    document.body.classList.toggle("show-pid", colState.pid);
+    document.body.classList.toggle("show-tid", colState.tid);
+    if (dom.colPidBtn) dom.colPidBtn.classList.toggle("active", colState.pid);
+    if (dom.colTidBtn) dom.colTidBtn.classList.toggle("active", colState.tid);
+  }
+  function toggleCol(key) {
+    colState[key] = !colState[key];
+    applyCols();
+    try {
+      localStorage.setItem(LS_COLS, JSON.stringify(colState));
+    } catch (_) {}
+  }
+  applyCols();
+  if (dom.colPidBtn) dom.colPidBtn.addEventListener("click", () => toggleCol("pid"));
+  if (dom.colTidBtn) dom.colTidBtn.addEventListener("click", () => toggleCol("tid"));
+
   dom.splitter.addEventListener("mousedown", (e) => {
     e.preventDefault();
     dom.splitter.classList.add("active");
