@@ -15,7 +15,7 @@ import { nearBottom } from "../util.js";
  * and the chunked re-render scheduler.
  */
 export class VirtualList {
-  constructor(container, { filter, emptyEl = null, overscan = 8, onRowClick = null } = {}) {
+  constructor(container, { filter, emptyEl = null, overscan = 8, onRowClick = null, onRowDblClick = null } = {}) {
     this.container = container;
     this.filter = filter;
     this.emptyEl = emptyEl;
@@ -57,6 +57,12 @@ export class VirtualList {
       this.rowsEl.addEventListener("click", (ev) => {
         const row = ev.target.closest(".log-row");
         if (row) onRowClick(row);
+      });
+    }
+    if (onRowDblClick) {
+      this.rowsEl.addEventListener("dblclick", (ev) => {
+        const row = ev.target.closest(".log-row");
+        if (row) onRowDblClick(row);
       });
     }
   }
@@ -123,10 +129,10 @@ export class VirtualList {
     if (following) {
       this.container.scrollTop = this.container.scrollHeight;
     } else if (this.rowHeight && first > this._lastFirst) {
-      // `first - _lastFirst` rows were evicted from the top since the last
-      // refresh; scroll up by that height so the parked viewport tracks the
-      // same rows. (At cap the spacer height is unchanged, so this is the only
-      // signal that content shifted underneath us.)
+      // Rows were evicted from the top since the last refresh. While held this
+      // normally doesn't happen (eviction is deferred); when it does (headroom
+      // exhausted, filtered-pane eviction), shift scrollTop up by the evicted
+      // height so the rows under the viewport stay anchored.
       const dropped = first - this._lastFirst;
       this.container.scrollTop = Math.max(0, this.container.scrollTop - dropped * this.rowHeight);
     }

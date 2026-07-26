@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-autotest-report"
+description = "Enables the autotest_report command without any pre-configured scope."
+commands.allow = ["autotest_report"]
+
+[[permission]]
+identifier = "deny-autotest-report"
+description = "Denies the autotest_report command without any pre-configured scope."
+commands.deny = ["autotest_report"]

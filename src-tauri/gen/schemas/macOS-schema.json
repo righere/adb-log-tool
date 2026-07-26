@@ -177,6 +177,12 @@
       "description": "Permission identifier",
       "oneOf": [
         {
+          "description": "Enables the autotest_report command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-autotest-report",
+          "markdownDescription": "Enables the autotest_report command without any pre-configured scope."
+        },
+        {
           "description": "Enables the open_devtools command without any pre-configured scope.",
           "type": "string",
           "const": "allow-open-devtools",
@@ -235,6 +241,12 @@
           "type": "string",
           "const": "allow-stop-source",
           "markdownDescription": "Enables the stop_source command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the autotest_report command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-autotest-report",
+          "markdownDescription": "Denies the autotest_report command without any pre-configured scope."
         },
         {
           "description": "Denies the open_devtools command without any pre-configured scope.",

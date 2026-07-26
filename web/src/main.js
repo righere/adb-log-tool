@@ -63,6 +63,15 @@ function cacheDom() {
     maxRowsInput: $("#maxRowsInput"),
     themeBtn: $("#themeBtn"),
     particlesBtn: $("#particlesBtn"),
+    layoutBtn: $("#layoutBtn"),
+
+    // log detail modal
+    detailModal: $("#detailModal"),
+    detailMeta: $("#detailMeta"),
+    detailRaw: $("#detailRaw"),
+    detailCopy: $("#detailCopy"),
+    detailOk: $("#detailOk"),
+    detailClose: $("#detailClose"),
 
     // live channel
     liveStatus: $("#liveStatus"),
@@ -92,7 +101,13 @@ function main() {
   const filter = new FilterEngine();
   const app = { dom, store, filter };
 
-  app.panes = new Panes({ store, filter, dom });
+  app.panes = new Panes({
+    store,
+    filter,
+    dom,
+    // Double-click on a row → detail dialog (implemented in controls.js).
+    onRowDetail: (entry) => app.showRowDetail && app.showRowDetail(entry),
+  });
   app.particles = createParticles($("#bg"));
   app.live = new LiveController(app);
 

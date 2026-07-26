@@ -19,15 +19,26 @@ use tungstenite::Message;
 mod static_files;
 
 /// Sink that forwards messages to the connection's writer via a bounded
-/// channel. A full channel blocks the producing source thread — natural
-/// backpressure that keeps memory bounded when the socket can't keep up.
+/// channel using a NON-BLOCKING send. If the channel is full (the frontend
+/// can't keep up — typically during the massive initial logcat-buffer dump on
+/// high-volume devices), the batch is dropped instead of blocking the producing
+/// source thread.
+///
+/// This is deliberate: a blocking send would backpressure all the way up to
+/// adb's stdout pipe. Once that pipe fills, adb stalls writing to it, which can
+/// kill adb's logcat stream on the device and permanently wedge live capture
+/// (observed: a 10M-line device buffer froze the stream at ~206k lines).
+/// Dropping keeps the reader thread draining adb's pipe so the stream stays
+/// alive. Dropped batches are historical lines the frontend's ring buffer would
+/// evict immediately anyway; normal live capture never fills the channel, so
+/// nothing is dropped in steady state.
 #[derive(Clone)]
 struct ChannelEmit {
     tx: SyncSender<ServerMessage>,
 }
 impl Emit for ChannelEmit {
     fn emit(&self, msg: ServerMessage) {
-        let _ = self.tx.send(msg);
+        let _ = self.tx.try_send(msg);
     }
 }
 

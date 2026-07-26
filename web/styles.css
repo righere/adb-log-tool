@@ -416,6 +416,20 @@ body {
 }
 .splitter.active { cursor: col-resize; }
 
+/* 纵向布局（上下堆叠）：由 #layoutBtn 切换，拖拽手柄变为行分隔 */
+.dual-pane.vertical {
+  grid-template-columns: 1fr;
+}
+.dual-pane.vertical .splitter {
+  width: 100%;
+  height: 6px;
+  cursor: row-resize;
+}
+.dual-pane.vertical .splitter::after {
+  inset: 2px 0;
+}
+.dual-pane.vertical .splitter.active { cursor: row-resize; }
+
 /* =========================================================================
    Pane Head
    ========================================================================= */
@@ -498,24 +512,27 @@ body {
    ========================================================================= */
 .log-list {
   flex: 1;
-  overflow-y: auto;
+  overflow: auto; /* 纵向 + 横向滚动条：长行不再截断，横向滚动位置在刷新时保持 */
   scrollbar-width: thin;
   position: relative;
 }
-.log-list::-webkit-scrollbar { width: 7px; }
+.log-list::-webkit-scrollbar { width: 7px; height: 7px; }
 .log-list::-webkit-scrollbar-thumb {
   background: color-mix(in srgb, var(--text) 15%, transparent);
   border-radius: 7px;
 }
 
 /* 虚拟列表：spacer 撑出完整滚动高度，rows 容器绝对定位并整体平移到首个可见行。
-   仅渲染可见窗口 + overscan，DOM 节点数恒定，与日志总量无关。 */
+   仅渲染可见窗口 + overscan，DOM 节点数恒定，与日志总量无关。
+   rows 容器按最宽行取内容宽度（min-width 100% 保证窄内容也铺满），
+   行自身 width:100% 使所有行背景等宽 → 横向滚动时 hover/高亮不残缺。 */
 .vl-spacer { width: 1px; flex: none; }
 .vl-rows {
   position: absolute;
   top: 0;
   left: 0;
-  right: 0;
+  min-width: 100%;
+  width: max-content;
   will-change: transform;
 }
 
@@ -524,9 +541,10 @@ body {
    ========================================================================= */
 .log-row {
   display: grid;
-  grid-template-columns: 120px 40px 100px 1fr;
+  grid-template-columns: 120px 40px 100px auto;
   gap: 10px;
   align-items: center;
+  width: 100%;
   padding: 8px 16px;
   border-radius: 8px;
   font-size: 13px;
@@ -564,7 +582,7 @@ body {
 .c-time { font-variant-numeric: tabular-nums; color: var(--muted); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .c-level { display: flex; justify-content: center; }
 .c-tag { color: var(--accent); font-weight: 600; font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.c-msg { color: var(--text); font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.c-msg { color: var(--text); font-size: 13px; white-space: pre; }
 .c-msg.muted { color: var(--muted); font-style: italic; }
 
 /* =========================================================================
@@ -662,6 +680,62 @@ mark.hl {
   gap: 8px;
   justify-content: flex-end;
 }
+
+/* =========================================================================
+   Log Detail Modal — 双击日志行
+   ========================================================================= */
+.modal-detail {
+  width: 720px;
+  max-width: 92vw;
+  max-height: 80vh;
+  gap: 12px;
+}
+.detail-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.detail-head h3 { margin: 0; font-size: 16px; font-weight: 700; }
+.detail-close {
+  border: none;
+  background: transparent;
+  color: var(--muted);
+  font-size: 16px;
+  cursor: pointer;
+  padding: 4px 8px;
+  border-radius: 6px;
+  transition: all 0.15s ease;
+}
+.detail-close:hover { color: var(--err); background: color-mix(in srgb, var(--err) 12%, transparent); }
+.detail-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+.detail-meta b { color: var(--text); font-weight: 600; }
+.detail-raw {
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--glass-brd);
+  background: color-mix(in srgb, var(--text) 5%, transparent);
+  color: var(--text);
+  font-family: "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
+  font-size: 12.5px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  word-break: break-all;
+  overflow: auto;
+  min-height: 60px;
+  max-height: 46vh;
+  user-select: text;
+  -webkit-user-select: text;
+  cursor: text;
+}
+.detail-raw::-webkit-scrollbar { width: 6px; }
+.detail-raw::-webkit-scrollbar-thumb { background: color-mix(in srgb, var(--text) 15%, transparent); border-radius: 6px; }
 
 /* =========================================================================
    Footer

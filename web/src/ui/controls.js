@@ -6,6 +6,7 @@ const LS_SPLIT = "lognote-split-ratio";
 const LS_FILTERS = "lognote-saved-filters";
 const LS_THEME = "lognote-theme";
 const LS_MAX_ROWS = "lognote-max-rows";
+const LS_LAYOUT = "lognote-layout";
 
 /**
  * Wires all non-live UI: search/level/tag/pid filters, the save-filter modal,
@@ -357,33 +358,54 @@ export function initControls(app) {
     });
   }
 
-  // -- draggable splitter ---------------------------------------------------
+  // -- draggable splitter + layout toggle -----------------------------------
   let splitRatio = 0.5;
+  let layoutVertical = false; // false = 左右并列，true = 上下堆叠
   try {
     const saved = parseFloat(localStorage.getItem(LS_SPLIT));
     if (saved >= 0.2 && saved <= 0.8) splitRatio = saved;
+    layoutVertical = localStorage.getItem(LS_LAYOUT) === "vertical";
   } catch (_) {}
-  function applySplitRatio() {
+  function applyLayout() {
     const pct = splitRatio * 100;
-    dom.dualPane.style.gridTemplateColumns = `${pct}% 6px ${100 - pct}%`;
+    dom.dualPane.classList.toggle("vertical", layoutVertical);
+    if (layoutVertical) {
+      dom.dualPane.style.gridTemplateColumns = "1fr";
+      dom.dualPane.style.gridTemplateRows = `${pct}% 6px 1fr`;
+    } else {
+      dom.dualPane.style.gridTemplateRows = "";
+      dom.dualPane.style.gridTemplateColumns = `${pct}% 6px 1fr`;
+    }
+    if (dom.layoutBtn) {
+      dom.layoutBtn.textContent = layoutVertical ? "⬓ 布局" : "⬒ 布局";
+      dom.layoutBtn.title = layoutVertical ? "切换为左右并列布局" : "切换为上下堆叠布局";
+    }
   }
-  applySplitRatio();
+  applyLayout();
+  if (dom.layoutBtn) {
+    dom.layoutBtn.addEventListener("click", () => {
+      layoutVertical = !layoutVertical;
+      applyLayout();
+      try {
+        localStorage.setItem(LS_LAYOUT, layoutVertical ? "vertical" : "horizontal");
+      } catch (_) {}
+    });
+  }
   dom.splitter.addEventListener("mousedown", (e) => {
     e.preventDefault();
     dom.splitter.classList.add("active");
     document.body.style.userSelect = "none";
-    document.body.style.cursor = "col-resize";
+    document.body.style.cursor = layoutVertical ? "row-resize" : "col-resize";
     const startX = e.clientX;
     const startY = e.clientY;
     const containerW = dom.dualPane.offsetWidth;
     const containerH = dom.dualPane.offsetHeight;
     const startRatio = splitRatio;
-    const isVertical = window.innerWidth > 860;
     function onMove(ev) {
-      const dx = isVertical ? ev.clientX - startX : ev.clientY - startY;
-      const container = isVertical ? containerW : containerH;
+      const dx = layoutVertical ? ev.clientY - startY : ev.clientX - startX;
+      const container = layoutVertical ? containerH : containerW;
       splitRatio = Math.max(0.2, Math.min(0.8, startRatio + dx / container));
-      applySplitRatio();
+      applyLayout();
     }
     function onUp() {
       dom.splitter.classList.remove("active");
@@ -408,6 +430,46 @@ export function initControls(app) {
       }px)`;
     });
     btn.addEventListener("mouseleave", () => (btn.style.transform = ""));
+  });
+
+  // -- log detail dialog（双击日志行触发，见 panes.onRowDetail） -------------
+  function showRowDetail(entry) {
+    const meta = [];
+    if (entry.time) meta.push(`<span>时间 <b>${esc(entry.time)}</b></span>`);
+    if (!entry.none && entry.level) meta.push(`<span>级别 <b>${esc(entry.level)}</b></span>`);
+    if (entry.pid) meta.push(`<span>PID <b>${esc(entry.pid)}</b></span>`);
+    if (entry.tid) meta.push(`<span>TID <b>${esc(entry.tid)}</b></span>`);
+    if (entry.tag) meta.push(`<span>标签 <b>${esc(entry.tag)}</b></span>`);
+    meta.push(`<span>行号 <b>${entry.num}</b></span>`);
+    dom.detailMeta.innerHTML = meta.join("");
+    dom.detailRaw.textContent = entry.raw || entry.msg || "";
+    dom.detailModal.hidden = false;
+  }
+  app.showRowDetail = showRowDetail;
+
+  function closeDetail() {
+    dom.detailModal.hidden = true;
+  }
+  dom.detailOk.addEventListener("click", closeDetail);
+  dom.detailClose.addEventListener("click", closeDetail);
+  dom.detailModal.addEventListener("click", (e) => {
+    if (e.target === dom.detailModal) closeDetail();
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && !dom.detailModal.hidden) closeDetail();
+  });
+  dom.detailCopy.addEventListener("click", () => {
+    const text = dom.detailRaw.textContent || "";
+    navigator.clipboard
+      .writeText(text)
+      .then(() => {
+        dom.detailCopy.textContent = "✅ 已复制";
+        setTimeout(() => (dom.detailCopy.textContent = "📋 复制"), 1200);
+      })
+      .catch(() => {
+        dom.detailCopy.textContent = "❌ 复制失败";
+        setTimeout(() => (dom.detailCopy.textContent = "📋 复制"), 1200);
+      });
   });
 
   // Initial chip state.

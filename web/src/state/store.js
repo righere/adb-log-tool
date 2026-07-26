@@ -66,7 +66,16 @@ export class LogStore {
    *   filtered-index bookkeeping. Empty when nothing was evicted.
    */
   evictToCap() {
-    const over = this.entries.length - this.cap;
+    return this.evictTo(this.cap);
+  }
+
+  /**
+   * Drop oldest entries so the buffer fits `limit` (>= cap while the panes are
+   * held: eviction is deferred so held viewports stay still, but memory stays
+   * bounded).
+   */
+  evictTo(limit) {
+    const over = this.entries.length - limit;
     if (over <= 0) return [];
     const evicted = this.entries.splice(0, over);
     for (const e of evicted) this.levelCounts[e.level] = (this.levelCounts[e.level] || 0) - 1;

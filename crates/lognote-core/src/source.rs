@@ -103,9 +103,15 @@ pub fn spawn_adb<E: Emit>(
     device: Option<String>,
     pid: Option<String>,
 ) -> JoinHandle<()> {
-    // Bump the logcat ring buffer to 256M (best effort).
-    let buf_args = adb_args(&device, &["logcat", "-G", "256M"]);
-    let _ = ProcCommand::new(ADB).args(&buf_args).output();
+    // Clear the device's logcat ring buffer right before following so the
+    // stream starts at the live tail almost immediately. Without this,
+    // high-volume devices (e.g. a camera-spamming phone) carry hundreds of MB of
+    // history that `logcat` dumps first, delaying real-time capture by minutes.
+    // Clearing first means the follow begins with a near-empty buffer and reaches
+    // live mode within seconds. Best effort — ignore failures (some devices
+    // restrict clearing certain buffers).
+    let clear_args = adb_args(&device, &["logcat", "-c"]);
+    let _ = ProcCommand::new(ADB).args(&clear_args).output();
 
     let mut args = adb_args(&device, &["logcat", "-v", "threadtime"]);
     if let Some(p) = &pid {
@@ -161,18 +167,28 @@ pub fn spawn_adb<E: Emit>(
     emit.emit(ServerMessage::status("connected", &label));
 
     thread::spawn(move || {
-        let reader = BufReader::new(stdout);
+        let mut reader = BufReader::new(stdout);
         let mut batcher = Batcher::new(emit.clone(), saver, num);
-        for line in reader.lines() {
+        // Read raw bytes line-by-line and decode lossily. `BufRead::lines()`
+        // returns `Err` on the first non-UTF-8 byte — and Android logcat regularly
+        // contains non-UTF-8 payloads (native crash dumps, binary blobs). That
+        // `Err` used to break this loop and kill the reader thread, which filled
+        // adb's stdout pipe, stalled adb, and permanently stopped live capture
+        // (observed freezing at the exact line carrying the bad byte). Lossy
+        // decoding replaces bad bytes with U+FFFD so the stream never dies.
+        let mut buf: Vec<u8> = Vec::with_capacity(1024);
+        loop {
             if stop.load(Ordering::SeqCst) {
                 break;
             }
-            match line {
-                Ok(l) => {
-                    let l = l.trim_end().to_string();
-                    batcher.push(l);
+            buf.clear();
+            match reader.read_until(b'\n', &mut buf) {
+                Ok(0) => break, // EOF: adb closed stdout
+                Ok(_) => {
+                    let line = String::from_utf8_lossy(&buf);
+                    batcher.push(line.trim_end().to_string());
                 }
-                Err(_) => break,
+                Err(_) => break, // genuine I/O error (pipe closed)
             }
         }
         batcher.flush();

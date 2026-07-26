@@ -71,6 +71,7 @@
       <button class="chip" data-level="F">F</button>
     </div>
     <div class="toolbar-actions">
+      <button class="magnetic btn btn-ghost btn-sm" id="layoutBtn" title="切换双窗格横向/纵向布局">⬒ 布局</button>
       <button class="magnetic btn btn-ghost btn-sm" id="saveFilterBtn" title="保存当前过滤条件（含颜色）">🔖 保存过滤</button>
       <div class="history-wrap" id="historyWrap">
         <button class="magnetic btn btn-ghost btn-sm" id="historyBtn" title="过滤历史">📋 历史 ▾</button>
@@ -152,6 +153,22 @@
       <div class="modal-actions">
         <button class="magnetic btn btn-ghost btn-sm" id="saveModalCancel">取消</button>
         <button class="magnetic btn btn-accent btn-sm" id="saveModalConfirm">保存</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== Log Detail Modal（双击日志行） ===== -->
+  <div class="modal-overlay" id="detailModal" hidden>
+    <div class="modal glass modal-detail">
+      <div class="detail-head">
+        <h3>日志详情</h3>
+        <button class="detail-close" id="detailClose" title="关闭">✕</button>
+      </div>
+      <div class="detail-meta" id="detailMeta"></div>
+      <pre class="detail-raw" id="detailRaw"></pre>
+      <div class="modal-actions">
+        <button class="magnetic btn btn-ghost btn-sm" id="detailCopy">📋 复制</button>
+        <button class="magnetic btn btn-accent btn-sm" id="detailOk">关闭</button>
       </div>
     </div>
   </div>

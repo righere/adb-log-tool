@@ -14,6 +14,13 @@ function statsLine(total, counts) {
   );
 }
 
+// While held (user clicked a row to read), eviction is deferred so the rows
+// under the viewport keep their indices and the scrollbar stays put. The
+// buffer may temporarily overshoot `cap` by up to this many rows; beyond that
+// the oldest rows are dropped anyway (memory stays bounded) and the eviction
+// anchoring in VirtualList compensates the scroll position.
+const HOLD_HEADROOM = 200000;
+
 /**
  * Owns both virtual lists and the filtered-index projection over the store.
  *
@@ -25,10 +32,11 @@ function statsLine(total, counts) {
  * via the store's O(1) `num → index`.
  */
 export class Panes {
-  constructor({ store, filter, dom }) {
+  constructor({ store, filter, dom, onRowDetail = null }) {
     this.store = store;
     this.filter = filter;
     this.dom = dom;
+    this.onRowDetail = onRowDetail;
 
     /** @type {number[]} store indices that match the current filter */
     this.filteredIndex = [];
@@ -37,12 +45,25 @@ export class Panes {
     // ring-buffer eviction. Anchors the filtered pane's scroll stabilization,
     // mirroring `store.firstNum` for the all pane.
     this.filteredDropped = 0;
+    // Held mode: the user clicked a row to read. New entries keep flowing into
+    // the store and rendering below, but eviction is deferred (see
+    // HOLD_HEADROOM) so the clicked row keeps its index and the scrollbar
+    // stays exactly where it was. Resuming auto-scroll evicts back to cap.
+    this.held = false;
 
-    this.allList = new VirtualList(dom.allList, { filter, emptyEl: dom.allEmpty });
+    this.allList = new VirtualList(dom.allList, {
+      filter,
+      emptyEl: dom.allEmpty,
+      // Clicking any row holds both panes so the user can read while capture
+      // keeps appending below.
+      onRowClick: () => this._holdBothPanes(),
+      onRowDblClick: (row) => this._showDetail(row),
+    });
     this.filteredList = new VirtualList(dom.filteredList, {
       filter,
       emptyEl: dom.filteredEmpty,
       onRowClick: (row) => this._linkToAll(row),
+      onRowDblClick: (row) => this._showDetail(row),
     });
 
     this.allList.setView({
@@ -67,6 +88,7 @@ export class Panes {
   setAutoScroll(v) {
     this.allList.setAutoScroll(v);
     this.filteredList.setAutoScroll(v);
+    if (v) this._resumeLive();
   }
 
   /** Append a batch of parsed entries from the live stream. */
@@ -79,7 +101,10 @@ export class Panes {
         fc[e.level] = (fc[e.level] || 0) + 1;
       }
     }
-    const evicted = this.store.evictToCap();
+    // Held: defer eviction (bounded by HOLD_HEADROOM) so held viewports and
+    // scrollbars stay absolutely still while new rows append below.
+    const limit = this.held ? this.store.cap + HOLD_HEADROOM : this.store.cap;
+    const evicted = this.store.evictTo(limit);
     if (evicted.length) this._absorbEviction(evicted);
     this._syncViews();
     this._refresh();
@@ -108,6 +133,7 @@ export class Panes {
 
   /** Replace all entries (file open / sample). Rebuilds the filtered index. */
   replaceAll(list) {
+    this.held = false;
     this.store.replaceAll(list);
     this.rebuildFiltered();
     this._syncViews();
@@ -119,6 +145,7 @@ export class Panes {
   }
 
   clear() {
+    this.held = false;
     this.store.clear();
     this.filteredIndex = [];
     this.filteredCounts = zeroCounts();
@@ -183,17 +210,52 @@ export class Panes {
     }
   }
 
+  /**
+   * Hold both panes: auto-follow stops and eviction is deferred, so the
+   * scrollbar and the rows under the viewport stay exactly where they are.
+   * Capture keeps running — new rows keep appending below (scroll height
+   * grows). Triggered by clicking any row in either pane.
+   */
+  _holdBothPanes() {
+    this.held = true;
+    this.allList.stopAutoScroll();
+    this.filteredList.stopAutoScroll();
+    if (this.dom.autoScroll) this.dom.autoScroll.checked = false;
+  }
+
+  /** Leave held mode: evict the overshoot back to cap and resume following. */
+  _resumeLive() {
+    if (!this.held) return;
+    this.held = false;
+    const evicted = this.store.evictToCap();
+    if (evicted.length) this._absorbEviction(evicted);
+    this._syncViews();
+    this._refresh();
+  }
+
+  /** Look up the store entry for a rendered row (either pane). */
+  _entryForRow(row) {
+    const num = parseInt(row.dataset.num, 10);
+    if (isNaN(num)) return null;
+    const idx = this.store.indexOfNum(num);
+    return idx < 0 ? null : this.store.at(idx);
+  }
+
+  _showDetail(row) {
+    if (!this.onRowDetail) return;
+    const entry = this._entryForRow(row);
+    if (entry) this.onRowDetail(entry);
+  }
+
   _linkToAll(row) {
+    // Any click holds both panes — even on rows that can't be linked
+    // (continuation lines, entries already evicted from the ring buffer).
+    this._holdBothPanes();
     if (row.classList.contains("none")) return;
     const num = parseInt(row.dataset.num, 10);
     if (isNaN(num)) return;
     const idx = this.store.indexOfNum(num);
     if (idx < 0) return; // evicted from the ring buffer — safe no-op
-    // Stop auto-follow on BOTH panes: capture keeps running in the background,
-    // but each pane holds its position until the user scrolls to bottom again.
-    this.allList.stopAutoScroll();
-    this.filteredList.stopAutoScroll();
-    if (this.dom.autoScroll) this.dom.autoScroll.checked = false;
     this.allList.scrollToRow(idx);
     this.allList.flashRow(num);
   }

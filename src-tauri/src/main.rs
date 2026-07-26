@@ -33,6 +33,17 @@ fn main() {
             commands::send_auto_save,
             commands::open_devtools,
         ])
-        .run(tauri::generate_context!())
-        .expect("error while running tauri application");
+        .build(tauri::generate_context!())
+        .expect("error while running tauri application")
+        .run(|app, event| {
+            if let tauri::RunEvent::Exit = event {
+                // Drop the session before the process exits: its Drop joins the
+                // reader thread and kills the adb child. Without this, quitting
+                // the app leaves an orphaned `adb logcat` holding the device
+                // stream (observed after force-quit during testing).
+                if let Ok(mut guard) = app.state::<AppState>().session.lock() {
+                    *guard = None;
+                }
+            }
+        });
 }

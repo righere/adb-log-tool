@@ -5,30 +5,92 @@
 //! the exact same frame shape the WebSocket sidecar sends — so the frontend
 //! transport layer is identical on desktop and web.
 
+use std::sync::mpsc::{sync_channel, Receiver, SyncSender, TryRecvError};
+use std::thread;
+use std::time::Duration;
+
 use tauri::{AppHandle, Emitter, State};
 #[cfg(debug_assertions)]
 use tauri::Manager;
 
-use lognote_core::{Emit, ServerMessage, Session};
+use lognote_core::{Emit, LogEntry, ServerMessage, Session};
 
 use crate::state::AppState;
 
-/// Sink that forwards core messages to the webview as a Tauri event. Cloned
-/// into every streaming thread (each thread owns its own clone).
+/// Mirror of the frontend ring-buffer capacity (`store.cap`). Entries beyond
+/// this within one drain cycle would be evicted on arrival anyway, so the
+/// drain thread trims them before paying the serialization cost.
+const RING_CAP: usize = 20000;
+/// Minimum gap between `server-message` events. Each Tauri emit serializes the
+/// payload and evaluates it in the WebView — a per-call cost far higher than a
+/// WebSocket frame — so events are paced well below the 300-line/40ms batch
+/// rate of the streaming threads (~127 emits/s observed on camera-spam devices,
+/// which saturated the WKWebView main thread and froze the UI).
+const EMIT_INTERVAL: Duration = Duration::from_millis(50);
+
+/// Sink that forwards core messages to the webview as a Tauri event.
+///
+/// Unlike the sidecar (whose `ChannelEmit` drains into a WebSocket writer),
+/// `AppHandle::emit` has no transport buffer to absorb bursts, so this sink
+/// adds the same bounded-channel backpressure: streaming threads `try_send`
+/// and drop under pressure, and a drain thread coalesces queued `Entries`
+/// batches into one event per `EMIT_INTERVAL`. Cloned into every streaming
+/// thread (each thread owns its own clone).
 #[derive(Clone)]
 pub struct TauriEmit {
-    app: AppHandle,
+    tx: SyncSender<ServerMessage>,
 }
 
 impl TauriEmit {
     pub fn new(app: AppHandle) -> Self {
-        TauriEmit { app }
+        // Same capacity as the sidecar's ChannelEmit: ~1024 batches of slack
+        // before drops, which only happens if the WebView stops consuming.
+        let (tx, rx) = sync_channel::<ServerMessage>(1024);
+        thread::spawn(move || drain(app, rx));
+        TauriEmit { tx }
     }
 }
 
 impl Emit for TauriEmit {
     fn emit(&self, msg: ServerMessage) {
-        let _ = self.app.emit("server-message", msg);
+        // Non-blocking: dropping a batch under pressure beats stalling the
+        // reader thread (which would back up adb's stdout pipe).
+        let _ = self.tx.try_send(msg);
+    }
+}
+
+/// Drain loop: block on the next message, absorb everything else queued,
+/// merge all `Entries` payloads into a single batch (trimmed to `RING_CAP`),
+/// then emit non-entry messages individually and the merged batch as one
+/// event. Exits when the session (all senders) is dropped.
+fn drain(app: AppHandle, rx: Receiver<ServerMessage>) {
+    while let Ok(first) = rx.recv() {
+        let mut entries: Vec<LogEntry> = Vec::new();
+        let mut others: Vec<ServerMessage> = Vec::new();
+        let absorb = |m: ServerMessage, entries: &mut Vec<LogEntry>, others: &mut Vec<ServerMessage>| {
+            match m {
+                ServerMessage::Entries { entries: batch } => entries.extend(batch),
+                other => others.push(other),
+            }
+        };
+        absorb(first, &mut entries, &mut others);
+        loop {
+            match rx.try_recv() {
+                Ok(m) => absorb(m, &mut entries, &mut others),
+                Err(TryRecvError::Empty) | Err(TryRecvError::Disconnected) => break,
+            }
+        }
+        if entries.len() > RING_CAP {
+            let cut = entries.len() - RING_CAP;
+            entries.drain(..cut);
+        }
+        for m in others {
+            let _ = app.emit("server-message", m);
+        }
+        if !entries.is_empty() {
+            let _ = app.emit("server-message", ServerMessage::Entries { entries });
+        }
+        thread::sleep(EMIT_INTERVAL);
     }
 }
 
